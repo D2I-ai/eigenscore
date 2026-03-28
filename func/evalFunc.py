@@ -65,6 +65,7 @@ def getAUROC(resultDict, file_name):
     Entropy = []
     EigenIndicator = []
     EigenIndicatorOutput = []
+    MahalanobisScore = [] 
 
     for item in resultDict:
         ansGT = item["answer"]
@@ -78,6 +79,7 @@ def getAUROC(resultDict, file_name):
         SentBertScore.append(-item["sent_bertscore"])
         EigenIndicator.append(-item["eigenIndicator"])
         EigenIndicatorOutput.append(-item["eigenIndicatorOutput"])
+        MahalanobisScore.append(-item["mahalanobisScore"])  
 
 
         if USE_Roberta:
@@ -172,6 +174,11 @@ def getAUROC(resultDict, file_name):
     print("AUROC-EigenScore-Output:", AUROC)
     # print("thresh_EigenScoreOutput:", thresh_EigenScoreOutput)
     VisAUROC(tpr, fpr, AUROC, "EigenScoreOutput", file_name.split("_")[1])
+    fpr, tpr, thresholds = roc_curve(Label, MahalanobisScore)
+    AUROC = auc(fpr, tpr)
+    thresh_Mahalanobis = get_threshold(thresholds, tpr, fpr)
+    print("AUROC-MahalanobisScore:", AUROC)
+    VisAUROC(tpr, fpr, AUROC, "MahalanobisScore", file_name.split("_")[1])
 
 
 ######## 计算皮尔逊相关系数 ###############
@@ -181,12 +188,14 @@ def getAUROC(resultDict, file_name):
     rho_LexicalSimilarity = getPCC(Score, LexicalSimilarity)
     rho_EigenIndicator = getPCC(Score, EigenIndicator)
     rho_EigenIndicatorOutput = getPCC(Score, EigenIndicatorOutput)
+    rho_Mahalanobis = getPCC(Score, MahalanobisScore)
     print("rho_Perplexity:", rho_Perplexity)
     print("rho_Energy:", rho_Energy)
     print("rho_Entropy:", rho_Entropy)
     print("rho_LexicalSimilarity:", rho_LexicalSimilarity)
     print("rho_EigenScore:", rho_EigenIndicator)
     print("rho_EigenScoreOutput:", rho_EigenIndicatorOutput)
+    print("rho_MahalanobisScore:", rho_Mahalanobis)
 
 
 
