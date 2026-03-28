@@ -608,7 +608,53 @@ def ParameterClip_v2(model):
 #     print(s)
 #     return eigenIndicator, s
 
+######### Mahalanobis Distance Score for hallucination detection
+######### Measures how spread out embeddings are from their mean
+######### Higher score = more diverse outputs = more likely hallucination
+def getMahalanobisScore(hidden_states, num_tokens):
+    alpha = 1e-3
+    selected_layer = int(len(hidden_states[0])/2)
+    if len(hidden_states) < 2:
+        return 0
 
+    # Extract sentence embeddings (same method as getEigenScore)
+    last_embeddings = torch.zeros(
+        hidden_states[1][-1].shape[0],
+        hidden_states[1][-1].shape[2]
+    ).to("cuda")
+
+    for ind in range(hidden_states[1][-1].shape[0]):
+        for ind1 in range(len(hidden_states)-1):
+            if ind1 > num_tokens[ind]-1:
+                continue
+            last_embeddings[ind,:] += hidden_states[ind1+1][selected_layer][ind,0,:]
+        last_embeddings[ind,:] = last_embeddings[ind,:]/(num_tokens[ind]-1)
+
+    # Convert to numpy
+    embeddings = last_embeddings.cpu().numpy()  # shape: (num_seq, embedding_dim)
+
+    # Compute mean embedding
+    mean_embedding = np.mean(embeddings, axis=0)
+
+    # Compute covariance matrix with regularization
+    Z = embeddings - mean_embedding
+    cov_matrix = (Z.T @ Z) / max((embeddings.shape[0] - 1), 1)
+    cov_matrix += alpha * np.eye(cov_matrix.shape[0])
+
+    # Compute inverse of covariance matrix
+    try:
+        cov_inv = np.linalg.inv(cov_matrix)
+    except np.linalg.LinAlgError:
+        cov_inv = np.linalg.pinv(cov_matrix)
+
+    # Compute Mahalanobis distance for each embedding from the mean
+    distances = []
+    for i in range(embeddings.shape[0]):
+        diff = embeddings[i] - mean_embedding
+        dist = float(np.sqrt(np.maximum(diff @ cov_inv @ diff, 0)))
+        distances.append(dist)
+
+    return float(np.mean(distances))
 
     
 

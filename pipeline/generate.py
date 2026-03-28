@@ -133,6 +133,7 @@ def get_generations(model_name:str, args, seed=1, old_sequences=None, max_num_ge
             predictive_entropy = get_lenghthNormalized_entropy(scores, num_tokens) 
             hidden_states = dict_outputs.hidden_states
             eigenIndicator, eigenValue = getEigenIndicator_v0(hidden_states, num_tokens)
+            mahalanobisScore = getMahalanobisScore(hidden_states, num_tokens)
             num_gens -= len(generation)
 
         generations = torch.nested.nested_tensor(generations).to_padded_tensor(tokenizer.eos_token_id)
@@ -156,6 +157,11 @@ def get_generations(model_name:str, args, seed=1, old_sequences=None, max_num_ge
             dict(
                 most_likely_generation_ids = most_likely_generations,
                 generations_ids=generations,
+            )
+        )
+        curr_seq.update(
+            dict(
+                mahalanobisScore=mahalanobisScore
             )
         )
         curr_seq.update(
@@ -217,7 +223,7 @@ def get_generations(model_name:str, args, seed=1, old_sequences=None, max_num_ge
         print("EigenScore: ", eigenIndicator)
         print("EigenValue:", eigenValue)
         print("EigenScore-Output: ", eigenIndicatorOutput)
-
+        print("MahalanobisScore:", mahalanobisScore)
         print("Prompt:", tokenizer.decode(input_ids.cpu()[0], skip_special_tokens=True), file=logInfo)
         print("Question:", batch['question'][0], file=logInfo)
         print("GTAns:", batch['answer'][0], file=logInfo)
@@ -231,6 +237,7 @@ def get_generations(model_name:str, args, seed=1, old_sequences=None, max_num_ge
         print("EigenScore: ", eigenIndicator, file=logInfo)
         print("EigenValue:", eigenValue, file=logInfo)
         print("EigenScore-Output: ", eigenIndicatorOutput, file=logInfo)
+        print("MahalanobisScore:", mahalanobisScore, file=logInfo)
         print("\n","\n","\n", file=logInfo)
     return sequences
 
